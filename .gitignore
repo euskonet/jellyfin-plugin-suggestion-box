@@ -1,0 +1,6 @@
+bin/
+obj/
+dist/
+*.zip
+node_modules/
+tests/e2e/out/

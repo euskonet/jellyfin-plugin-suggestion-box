@@ -1,0 +1,68 @@
+name: Test
+
+# Installs the plugin in a real Jellyfin, as users do, and tries it out.
+# Every week too, to find out early if a new Jellyfin breaks it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ["manifest.json", "VERSION", "**.md", "docs/**"]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: scripts/package.sh "$(tr -d ' \n' < VERSION)"
+      - run: dotnet build tests/FakeProvider -c Release -o dist/fake
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin
+          path: dist/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fake-provider
+          path: dist/fake
+          if-no-files-found: error
+
+  jellyfin:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["12.4", "latest"]
+    name: Jellyfin ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - run: docker pull "jellyfin/jellyfin:${{ matrix.version }}"
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tests/e2e/run.cjs dist/plugin/*.zip dist/fake-provider
+        env:
+          IMAGE: jellyfin/jellyfin:${{ matrix.version }}
+          LIVE: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.version }}
+          path: |
+            tests/e2e/out/*.png
+            tests/e2e/out/data/server.log

@@ -1,0 +1,62 @@
+name: Release
+
+# When VERSION changes on main: builds, tests, publishes the release with the very package
+# that was tested, and updates manifest.json so that Jellyfin offers the new version.
+on:
+  push:
+    branches: [main]
+    paths: ["VERSION"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin
+          path: dist
+      - name: Create the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP="$(ls dist/suggestion-box_*.zip)"
+          TAG="v$(basename "$ZIP" .0.zip | cut -d_ -f2)"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG already exists. Change VERSION to publish a new one."
+            exit 0
+          fi
+          gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --title "Suggestion Box ${TAG#v}" \
+            --notes "Install or update it from Jellyfin with this repository: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/manifest.json"
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Update manifest.json
+        if: steps.release.outputs.zip
+        env:
+          ZIP: ${{ steps.release.outputs.zip }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          NOTES="$(git log -1 --format=%s "$GITHUB_SHA" 2>/dev/null || git log -1 --format=%s)"
+          python3 scripts/update_manifest.py manifest.json "$ZIP" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$ZIP")" "$NOTES"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "manifest: Suggestion Box ${TAG#v}"
+          git push origin main

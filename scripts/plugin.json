@@ -1,0 +1,8 @@
+{
+  "category": "General",
+  "guid": "c4a7d0c3-3f0e-4f5b-9a57-6b1d2e8f9034",
+  "name": "Suggestion Box",
+  "overview": "Let your users suggest content from the search page",
+  "description": "Adds a link under the search results so your users can suggest movies, series, artists and music. You get an e-mail and manage the list from the dashboard. No other plugins or services needed. In English and Spanish.",
+  "owner": "euskonet"
+}

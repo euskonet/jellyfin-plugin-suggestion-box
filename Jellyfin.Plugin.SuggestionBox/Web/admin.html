@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Suggestion Box</title>
+</head>
+<body>
+<div id="SuggestionBoxPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <style>
+        #SuggestionBoxPage [hidden] { display: none !important; }
+        #SuggestionBoxPage .sba-item { display: flex; flex-wrap: wrap; gap: 1em; align-items: center; padding: .9em 0; border-bottom: 1px solid rgba(128, 128, 128, .35); }
+        #SuggestionBoxPage .sba-art { flex: none; width: 3em; height: 4.5em; border-radius: .25em; background: rgba(128, 128, 128, .3) center / cover no-repeat; }
+        #SuggestionBoxPage .sba-info { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+        #SuggestionBoxPage .sba-actions { display: flex; gap: .5em; align-items: center; }
+        #SuggestionBoxPage .sba-actions .emby-select { width: auto; margin: 0; }
+        #SuggestionBoxPage .sba-actions .selectContainer { margin: 0; }
+        #SuggestionBoxPage .sba-error { color: var(--jf-palette-error-main, #f2706b); }
+        #SuggestionBoxPage .sba-link { padding: 0; border: 0; background: none; font: inherit; color: var(--jf-palette-primary-main, #00a4dc); text-decoration: underline; cursor: pointer; }
+        #SuggestionBoxPage .sba-row { display: flex; flex-wrap: wrap; gap: 0 1.5em; }
+        #SuggestionBoxPage .sba-row > * { flex: 1 1 14em; }
+        #SuggestionBoxPage section { margin-bottom: 3em; }
+    </style>
+    <div data-role="content">
+        <div class="content-primary">
+            <section>
+                <h2 class="sectionTitle" data-text="admin.suggestions"></h2>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="sbaFilter" data-text="admin.filter"></label>
+                    <select is="emby-select" id="sbaFilter" class="emby-select-withcolor emby-select">
+                        <option value="Pending" data-text="status.Pending"></option>
+                        <option value="Done" data-text="status.Done"></option>
+                        <option value="Rejected" data-text="status.Rejected"></option>
+                        <option value="" data-text="admin.all"></option>
+                    </select>
+                </div>
+                <div id="sbaList"></div>
+            </section>
+
+            <section>
+                <h2 class="sectionTitle" data-text="admin.settings"></h2>
+                <form id="sbaForm">
+                    <div class="inputContainer">
+                        <label class="inputLabel" for="sbaDailyLimit" data-text="admin.dailyLimit"></label>
+                        <input is="emby-input" id="sbaDailyLimit" type="number" min="0" max="1000" required>
+                        <div class="fieldDescription" data-text="admin.dailyLimitHelp"></div>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" id="sbaEmailEnabled" type="checkbox">
+                            <span data-text="admin.emailEnabled"></span>
+                        </label>
+                    </div>
+                    <div id="sbaMail">
+                        <div class="inputContainer">
+                            <label class="inputLabel" for="sbaMailTo" data-text="admin.mailTo"></label>
+                            <input is="emby-input" id="sbaMailTo" type="text" maxlength="2000" autocomplete="off">
+                            <div class="fieldDescription" data-text="admin.mailToHelp"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel" for="sbaMailFrom" data-text="admin.mailFrom"></label>
+                            <input is="emby-input" id="sbaMailFrom" type="text" maxlength="320" autocomplete="off">
+                            <div class="fieldDescription" data-text="admin.mailFromHelp"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel" for="sbaSmtpHost" data-text="admin.smtpHost"></label>
+                            <input is="emby-input" id="sbaSmtpHost" type="text" maxlength="255" placeholder="smtp.example.com" autocomplete="off">
+                        </div>
+                        <div class="sba-row">
+                            <div class="selectContainer">
+                                <label class="selectLabel" for="sbaSmtpSecurity" data-text="admin.smtpSecurity"></label>
+                                <select is="emby-select" id="sbaSmtpSecurity" class="emby-select-withcolor emby-select">
+                                    <option value="StartTls" data-text="admin.security.StartTls"></option>
+                                    <option value="Tls" data-text="admin.security.Tls"></option>
+                                    <option value="None" data-text="admin.security.None"></option>
+                                </select>
+                            </div>
+                            <div class="inputContainer">
+                                <label class="inputLabel" for="sbaSmtpPort" data-text="admin.smtpPort"></label>
+                                <input is="emby-input" id="sbaSmtpPort" type="number" min="1" max="65535" required>
+                            </div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel" for="sbaSmtpUser" data-text="admin.smtpUser"></label>
+                            <input is="emby-input" id="sbaSmtpUser" type="text" maxlength="320" autocomplete="off">
+                            <div class="fieldDescription" data-text="admin.smtpUserHelp"></div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel" for="sbaNewPassword" data-text="admin.smtpPassword"></label>
+                            <input is="emby-input" id="sbaNewPassword" type="password" maxlength="1000" autocomplete="new-password">
+                            <div class="fieldDescription" id="sbaPasswordSaved"><span data-text="admin.passwordSaved"></span>
+                                <button type="button" class="sba-link" id="sbaForget" data-text="admin.passwordForget"></button></div>
+                            <div class="fieldDescription" data-text="admin.passwordHelp"></div>
+                        </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="sbaMailLanguage" data-text="admin.mailLanguage"></label>
+                            <select is="emby-select" id="sbaMailLanguage" class="emby-select-withcolor emby-select"></select>
+                        </div>
+                    </div>
+                    <p id="sbaMessage" role="status"></p>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span data-text="admin.save"></span></button>
+                    <button is="emby-button" type="button" id="sbaTest" class="raised block emby-button"><span data-text="admin.test"></span></button>
+                </form>
+            </section>
+        </div>
+    </div>
+    <script type="text/javascript">
+    (function () {
+        'use strict';
+
+        // No template literals: Jellyfin takes a dollar sign with braces for one of its own texts.
+
+        const page = document.querySelector('#SuggestionBoxPage');
+        const $ = id => page.querySelector('#sba' + id);
+        const FIELDS = ['MailTo', 'MailFrom', 'SmtpHost', 'SmtpSecurity', 'SmtpPort', 'SmtpUser', 'MailLanguage', 'DailyLimit'];
+        let texts = {};
+        let items = [];
+        let refresh;
+
+        const t = (key, values) => Object.entries(values || {})
+            .reduce((text, [name, value]) => text.replace('{' + name + '}', () => value), texts[key]);
+
+        async function api(path, method, body) {
+            const response = await fetch(ApiClient.getUrl('SuggestionBox/' + path), {
+                method: method || 'GET',
+                cache: 'no-cache',
+                headers: { Authorization: 'MediaBrowser Token="' + ApiClient.accessToken() + '"', 'Content-Type': 'application/json' },
+                body: body && JSON.stringify(body)
+            });
+            if (!response.ok) {
+                const error = new Error('HTTP ' + response.status);
+                error.code = await response.json().then(b => b.Code, () => undefined);
+                throw error;
+            }
+            return response.status === 204 ? null : response.json();
+        }
+
+        function el(tag, props, ...children) {
+            const node = Object.assign(document.createElement(tag), props);
+            node.append(...children);
+            return node;
+        }
+
+        async function attempt(action) {
+            try {
+                await action();
+            } catch (error) {
+                Dashboard.alert(t('admin.error.other'));
+                console.error(error);
+            }
+            await loadList();
+        }
+
+        function renderItem(s) {
+            const name = [s.Title, s.Artist].filter(Boolean).join(' – ') + (s.Year ? ' (' + s.Year + ')' : '');
+            const art = el('div', { className: 'sba-art' });
+            if (s.ImageUrl) art.style.backgroundImage = 'url("' + s.ImageUrl.replace(/["\\\n]/g, encodeURIComponent) + '")';
+
+            const info = el('div', { className: 'sba-info' }, el('b', { textContent: name }), el('br'), t('kind.' + s.Kind) + ' · ');
+            info.append(s.Link
+                ? el('a', { href: s.Link, target: '_blank', rel: 'noopener noreferrer', className: 'sba-link', textContent: t('admin.open') })
+                : t('admin.plain'));
+            info.append(el('br'), t('admin.by', { user: s.UserName, date: new Date(s.CreatedAt).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }) }));
+            if (s.Notice === 'Failed') {
+                info.append(el('div', { className: 'sba-error' }, t('admin.noticeFailed', { error: s.NoticeError || '' }) + ' ',
+                    el('button', {
+                        type: 'button',
+                        className: 'sba-link',
+                        textContent: t('admin.resend'),
+                        onclick: event => {
+                            event.target.disabled = true;
+                            attempt(() => api('Suggestions/' + s.Id + '/Notify', 'POST'));
+                        }
+                    })));
+            }
+
+            const status = el('select', { className: 'emby-select-withcolor emby-select', ariaLabel: t('admin.status') + ': ' + name },
+                ...['Pending', 'Done', 'Rejected'].map(value => el('option', { value, textContent: t('status.' + value) })));
+            status.value = s.Status;
+            status.onchange = () => attempt(() => api('Suggestions/' + s.Id + '/Status', 'POST', { Status: status.value }));
+            const remove = el('button', {
+                type: 'button',
+                className: 'sba-link',
+                textContent: t('admin.delete'),
+                onclick: () => {
+                    if (window.confirm(t('admin.deleteConfirm', { title: name }))) attempt(() => api('Suggestions/' + s.Id, 'DELETE'));
+                }
+            });
+            return el('div', { className: 'sba-item' }, art, info, el('div', { className: 'sba-actions' }, status, remove));
+        }
+
+        function renderList() {
+            const filter = $('Filter').value;
+            const shown = items.filter(s => !filter || s.Status === filter);
+            $('List').replaceChildren(...shown.length ? shown.map(renderItem) : [t('admin.none')]);
+        }
+
+        async function loadList() {
+            clearTimeout(refresh);
+            items = await api('Suggestions');
+            renderList();
+            // E-mails are sent in the background: look again until they are done.
+            if (items.some(s => s.Notice === 'Sending') && page.isConnected) refresh = setTimeout(loadList, 3000);
+        }
+
+        function showMail() {
+            $('Mail').hidden = !$('EmailEnabled').checked;
+            $('Test').hidden = !$('EmailEnabled').checked;
+        }
+
+        async function loadSettings() {
+            const { Settings: settings, Languages: languages } = await api('Settings');
+            $('MailLanguage').replaceChildren(...languages.map(l => el('option', { value: l.Code, textContent: l.Name })));
+            FIELDS.forEach(name => { $(name).value = settings[name]; });
+            $('EmailEnabled').checked = settings.EmailEnabled;
+            $('NewPassword').value = '';
+            $('PasswordSaved').hidden = !settings.HasPassword;
+            showMail();
+        }
+
+        function say(text, isError) {
+            $('Message').textContent = text;
+            $('Message').className = isError ? 'sba-error' : '';
+        }
+
+        /** Saves the form; 'password' replaces what is typed in the password field. */
+        async function save(password) {
+            const settings = Object.fromEntries(FIELDS.map(name => [name, $(name).value]));
+            settings.SmtpPort = Number(settings.SmtpPort);
+            settings.DailyLimit = Number(settings.DailyLimit);
+            settings.EmailEnabled = $('EmailEnabled').checked;
+            settings.NewPassword = password ?? ($('NewPassword').value || null);
+            try {
+                await api('Settings', 'POST', settings);
+                await loadSettings();
+                say(t('admin.saved'));
+                return true;
+            } catch (error) {
+                say(t(['host', 'address'].includes(error.code) ? 'admin.error.' + error.code : 'admin.error.other'), true);
+                return false;
+            }
+        }
+
+        $('Filter').addEventListener('change', renderList);
+        $('EmailEnabled').addEventListener('change', showMail);
+        $('SmtpSecurity').addEventListener('change', () => {
+            $('SmtpPort').value = { StartTls: 587, Tls: 465, None: 25 }[$('SmtpSecurity').value];
+        });
+        $('Forget').addEventListener('click', () => save(''));
+        $('Form').addEventListener('submit', event => {
+            event.preventDefault();
+            save();
+        });
+        $('Test').addEventListener('click', async () => {
+            if (!$('Form').reportValidity()) return;
+            $('Test').disabled = true;
+            try {
+                if (await save()) {
+                    const result = await api('Settings/Test', 'POST');
+                    say(result.Ok ? t('admin.testOk') : t('admin.testFailed', { error: result.Error }), !result.Ok);
+                }
+            } catch {
+                say(t('admin.error.other'), true);
+            } finally {
+                $('Test').disabled = false;
+            }
+        });
+
+        page.addEventListener('pageshow', async () => {
+            Dashboard.showLoadingMsg();
+            try {
+                texts = await api('Texts/' + encodeURIComponent(document.documentElement.lang || navigator.language || 'en'));
+                page.querySelectorAll('[data-text]').forEach(node => { node.textContent = t(node.dataset.text); });
+                await Promise.all([loadList(), loadSettings()]);
+            } finally {
+                Dashboard.hideLoadingMsg();
+            }
+        });
+        page.addEventListener('pagehide', () => clearTimeout(refresh));
+    })();
+    </script>
+</div>
+</body>
+</html>
