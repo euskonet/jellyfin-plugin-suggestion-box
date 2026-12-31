@@ -105,6 +105,17 @@ const suggest = (user, body) => call(user, 'POST', '/SuggestionBox/Suggestions',
 const find = (user, kind, query, extra = '') => must(user, 'GET', `/SuggestionBox/Search?kind=${kind}&query=${encodeURIComponent(query)}${extra}`);
 const list = () => must(ADMIN, 'GET', '/SuggestionBox/Suggestions');
 
+/** With the real providers off, results are only those of FakeProvider and do not change (except for artists). */
+async function useRealProviders(enabled) {
+    const names = ['TheMovieDb', 'The Open Movie Database', 'MusicBrainz', 'TheAudioDB'];
+    const configuration = await must(ADMIN, 'GET', '/System/Configuration');
+    configuration.MetadataOptions = ['Movie', 'Series', 'MusicArtist', 'MusicAlbum'].map(type => ({
+        ItemType: type,
+        DisabledMetadataFetchers: enabled ? [] : names
+    }));
+    await must(ADMIN, 'POST', '/System/Configuration', configuration);
+}
+
 function setUp() {
     fs.rmSync(OUT, { recursive: true, force: true });
     const certs = path.join(DATA, 'certs');
@@ -146,6 +157,7 @@ async function install() {
     equal(packages.map(p => p.name), ['Suggestion Box'], 'catalog');
     await must(ADMIN, 'POST', `/Packages/Installed/${encodeURIComponent('Suggestion Box')}?assemblyGuid=${packages[0].guid}`);
     await until(async () => (await must(ADMIN, 'GET', '/Plugins')).some(p => p.Name === 'Suggestion Box' && p.Status === 'Restart'), 'install');
+    await useRealProviders(false);
     // One film, so that searches can also find something.
     const film = 'Zyzzyva Test Film (2001)';
     const folder = path.join(DATA, 'config/media', film);
@@ -263,6 +275,13 @@ async function testServer(mail) {
         ok(mail.messages[0].includes('&lt;img'), 'escaped');
         equal((await suggest(ANA, { Key: hits.find(h => h.Title === 'Bad id').Key })).status, 204);
         equal((await list()).find(s => s.Title === 'Bad id').Link, undefined);
+    });
+
+    await test('providers turned off by the administrator are not used', async () => {
+        // Not for artists: Jellyfin always uses every provider for those that are not in a library.
+        for (const kind of ['Movie', 'Series', 'Music']) {
+            equal([...new Set((await find(ANA, kind, 'dune')).map(h => h.Source))], ['Fake'], kind);
+        }
     });
 
     await test('results belong to the user who searched', async () => {
@@ -529,6 +548,7 @@ async function testRestart(ui) {
 
 async function testLive() {
     console.log('\nReal providers');
+    await useRealProviders(true);
     const real = async (kind, query, extra) => (await find(ANA, kind, query, extra)).filter(h => h.Source !== 'Fake');
     const expect = (kind, query, title, extra) => test(`${kind}: ${query}${extra ? ' ' + extra : ''}`, async () => {
         // MusicBrainz turns requests away when it is busy.
