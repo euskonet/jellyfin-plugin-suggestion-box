@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: plugin
@@ -52,7 +53,7 @@ jobs:
           ZIP: ${{ steps.release.outputs.zip }}
           TAG: ${{ steps.release.outputs.tag }}
         run: |
-          NOTES="$(git log -1 --format=%s "$GITHUB_SHA" 2>/dev/null || git log -1 --format=%s)"
+          NOTES="$(git log -1 --format=%s -- VERSION)"
           python3 scripts/update_manifest.py manifest.json "$ZIP" \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$ZIP")" "$NOTES"
           git config user.name "github-actions[bot]"
