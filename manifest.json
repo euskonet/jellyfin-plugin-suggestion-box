@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/euskonet/jellyfin-plugin-suggestion-box/main/docs/icon.png",
     "versions": [
       {
+        "version": "1.1.0.0",
+        "changelog": "After sending a suggestion you can only close the window; no more daily limit",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/euskonet/jellyfin-plugin-suggestion-box/releases/download/v1.1.0/suggestion-box_1.1.0.0.zip",
+        "checksum": "5882cbe87f72ee2eb57d0c82d5fe959a",
+        "timestamp": "2026-12-31T23:58:12Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "Suggestion Box: suggestions from the Jellyfin search page",
         "targetAbi": "12.4.0.0",
