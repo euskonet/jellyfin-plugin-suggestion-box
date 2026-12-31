@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "category": "General",
+    "guid": "c4a7d0c3-3f0e-4f5b-9a57-6b1d2e8f9034",
+    "name": "Suggestion Box",
+    "overview": "Let your users suggest content from the search page",
+    "description": "Adds a link under the search results so your users can suggest movies, series, artists and music. You get an e-mail and manage the list from the dashboard. No other plugins or services needed. In English and Spanish.",
+    "owner": "euskonet",
+    "imageUrl": "https://raw.githubusercontent.com/euskonet/jellyfin-plugin-suggestion-box/main/docs/icon.png",
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "changelog": "Suggestion Box: suggestions from the Jellyfin search page",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/euskonet/jellyfin-plugin-suggestion-box/releases/download/v1.0.0/suggestion-box_1.0.0.0.zip",
+        "checksum": "c7e994b3beca7bff8a636d7e30772730",
+        "timestamp": "2026-12-31T11:38:55Z"
+      }
+    ]
+  }
+]
