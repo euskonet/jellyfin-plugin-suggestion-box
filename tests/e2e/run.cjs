@@ -224,7 +224,7 @@ async function testServer(mail) {
         equal((await saveSettings({ EmailEnabled: true, SmtpHost: 'localhost', MailFrom: 'x', MailTo: '' })).json.Code, 'address');
         equal((await saveSettings({
             EmailEnabled: true, SmtpHost: 'localhost', SmtpPort: MAIL.startTls, SmtpSecurity: 'StartTls', SmtpUser: smtp.USER,
-            NewPassword: smtp.PASSWORD, MailFrom: smtp.USER, MailTo: 'jefa@example.com, otra@example.com', MailLanguage: 'es', DailyLimit: 0
+            NewPassword: smtp.PASSWORD, MailFrom: smtp.USER, MailTo: 'jefa@example.com, otra@example.com', MailLanguage: 'es'
         })).status, 204);
         const seen = await call(ADMIN, 'GET', '/SuggestionBox/Settings');
         equal(seen.json.Settings.HasPassword, true);
@@ -319,14 +319,6 @@ async function testServer(mail) {
         equal((await call(ANA, 'GET', '/SuggestionBox/Search?kind=Movie&query=x&language=../..')).status, 400);
     });
 
-    await test('the daily limit is per user', async () => {
-        await saveSettings({ DailyLimit: 2 });
-        equal((await suggest(LUIS, { Kind: 'Movie', Text: 'second' })).status, 204);
-        const refused = await suggest(LUIS, { Kind: 'Movie', Text: 'third' });
-        equal([refused.status, refused.json.Code], [429, 'limit']);
-        await saveSettings({ DailyLimit: 0 });
-    });
-
     await test('a failed e-mail does not lose the suggestion, and it can be sent again', async () => {
         mail.reject = true;
         mail.messages.length = 0;
@@ -340,7 +332,7 @@ async function testServer(mail) {
     });
 
     await test('status changes and deletions', async () => {
-        const item = (await list()).find(s => s.Title === 'second');
+        const item = (await list()).find(s => s.Title === 'Mail is down');
         await must(ADMIN, 'POST', `/SuggestionBox/Suggestions/${item.Id}/Status`, { Status: 'Rejected' });
         equal((await list()).find(s => s.Id === item.Id).Status, 'Rejected');
         await must(ADMIN, 'DELETE', `/SuggestionBox/Suggestions/${item.Id}`);
@@ -400,8 +392,8 @@ async function testBrowser(browser, mail) {
         return test(`suggest from the search page (${combination.name})`, async () => {
             const es = combination.locale.startsWith('es');
             const text = es
-                ? { link: '¿No encuentras lo que buscas? Haz tu sugerencia aquí', send: 'Enviar sugerencia', series: 'Series', music: 'Música', movies: 'Películas', artists: 'Artistas', thanks: 'Gracias', again: 'Sugerir otra cosa', dup: 'ya se ha sugerido', asIs: 'tal cual', none: 'No hay resultados' }
-                : { link: 'Can\'t find what you\'re looking for? Make a suggestion here', send: 'Send suggestion', series: 'Series', music: 'Music', movies: 'Movies', artists: 'Artists', thanks: 'Thank you', again: 'Suggest something else', dup: 'already been suggested', asIs: 'as it is', none: 'Nothing found' };
+                ? { link: '¿No encuentras lo que buscas? Haz tu sugerencia aquí', send: 'Enviar sugerencia', series: 'Series', music: 'Música', movies: 'Películas', artists: 'Artistas', thanks: 'Gracias', close: 'Cerrar', dup: 'ya se ha sugerido', asIs: 'tal cual', none: 'No hay resultados' }
+                : { link: 'Can\'t find what you\'re looking for? Make a suggestion here', send: 'Send suggestion', series: 'Series', music: 'Music', movies: 'Movies', artists: 'Artists', thanks: 'Thank you', close: 'Close', dup: 'already been suggested', asIs: 'as it is', none: 'Nothing found' };
             const page = await open(VISITORS[index], combination);
             const link = page.locator('#suggestionBoxLink');
 
@@ -458,8 +450,13 @@ async function testBrowser(browser, mail) {
             await shot(page, combination.name + '-3-sent');
             await until(async () => (await list()).some(s => s.Title === `Dune, part ${1 + id}`), 'saved');
 
+            // After sending, closing is all that is left.
+            equal(await dialog.locator('button:visible').evaluateAll(all => all.map(b => b.ariaLabel || b.textContent)), [text.close, text.close], 'buttons after sending');
+            await dialog.locator('.sbx-done button').click();
+            await until(async () => await dialog.count() === 0, 'dialog closed with its button');
+
             // Again, now one that was already suggested, and plain text.
-            await dialog.getByRole('button', { name: text.again }).click();
+            await link.locator('button').click();
             await dialog.getByRole('tab', { name: text.series }).click();
             await dialog.locator('form input').first().fill('dune');
             await page.keyboard.press('Enter');

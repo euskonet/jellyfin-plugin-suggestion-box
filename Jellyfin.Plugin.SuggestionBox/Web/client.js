@@ -129,7 +129,7 @@
             onclick: () => selectKind(name)
         }));
         const tabList = el('div', { className: 'sbx-tabs', role: 'tablist' }, ...tabs);
-        const again = el('button', { type: 'button', className: 'sbx-button', textContent: t('dialog.another') });
+        const finish = el('button', { type: 'button', className: 'sbx-button', textContent: t('dialog.close'), onclick: () => dialog.close() });
         const done = el('div', { className: 'sbx-done', role: 'status', hidden: true });
         const title = el('h2', { id: 'sbxTitle', textContent: t('dialog.title') });
         const dialog = el('dialog', { className: 'sbx', 'aria-labelledby': 'sbxTitle' },
@@ -200,30 +200,26 @@
             buttons.forEach(button => { button.disabled = true; });
             try {
                 await api('Suggestions', { method: 'POST', body: JSON.stringify(body) });
-                showDone(true);
+                showDone();
             } catch (error) {
-                status.textContent = t(['duplicate', 'limit', 'expired'].includes(error.code) ? 'error.' + error.code : 'error.send');
+                status.textContent = t(['duplicate', 'expired'].includes(error.code) ? 'error.' + error.code : 'error.send');
             } finally {
                 sendText.disabled = false;
                 updateButtons();
             }
         }
 
-        function showDone(isDone) {
-            [tabList, form, status, results, footer].forEach(part => { part.hidden = isDone; });
-            done.hidden = !isDone;
+        /** One suggestion each time: all that is left is to close the dialog. */
+        function showDone() {
+            [tabList, form, status, results, footer].forEach(part => { part.hidden = true; });
+            done.hidden = false;
             // Filled in after it is visible so that screen readers announce it.
-            done.replaceChildren(...isDone ? [t('dialog.sent'), again] : []);
-            (isDone ? again : query).focus();
+            done.append(t('dialog.sent'), finish);
+            finish.focus();
         }
 
         send.onclick = () => submit({ Key: picked() });
         sendText.onclick = () => submit({ Kind: kind, Text: query.value.trim(), Artist: artist.value.trim() || null });
-        again.onclick = () => {
-            query.value = artist.value = '';
-            showDone(false);
-            runSearch();
-        };
         query.oninput = artist.oninput = updateButtons;
         form.onsubmit = event => {
             event.preventDefault();

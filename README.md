@@ -33,7 +33,7 @@ Requires **Jellyfin 12.4** or later.
 - **Where it appears:** in the web client and the apps that show it. Not in TV apps or other native apps.
 - **Songs:** Jellyfin can only look up albums. Songs are sent as text. For albums, adding the artist finds more.
 - **Posters** in the results are loaded by the browser from the provider's site, as in Jellyfin's own *Identify* window.
-- **Limits:** 10 suggestions per user in 24 hours by default. The same thing cannot be suggested twice; delete it from the list to allow it again.
+- **Duplicates:** the same thing cannot be suggested twice; delete it from the list to allow it again.
 - **Your data** is in `data/suggestion-box` inside Jellyfin's data folder, and survives updates. The mail password is there too, unencrypted, readable only by the account that runs Jellyfin. It is never sent to a browser.
 - **If an e-mail fails**, the suggestion is still saved, and the list shows the error with a button to send it again.
 

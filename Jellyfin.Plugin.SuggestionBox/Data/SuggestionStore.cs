@@ -5,13 +5,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.SuggestionBox.Data;
 
-public enum AddResult
-{
-    Added,
-    Duplicate,
-    LimitReached
-}
-
 public sealed class SuggestionStore
 {
     private readonly Lock _lock = new();
@@ -48,24 +41,19 @@ public sealed class SuggestionStore
         }
     }
 
-    /// <summary>Checks and saves in one step, so that parallel requests cannot skip the rules.</summary>
-    public AddResult Add(Suggestion suggestion, int dailyLimit)
+    /// <summary>Checks and saves in one step, so that parallel requests cannot save duplicates.</summary>
+    /// <returns>False when it was already suggested.</returns>
+    public bool TryAdd(Suggestion suggestion)
     {
         lock (_lock)
         {
             if (_items.Exists(i => IsSame(i, suggestion)))
             {
-                return AddResult.Duplicate;
-            }
-
-            var since = DateTime.UtcNow.AddDays(-1);
-            if (dailyLimit > 0 && _items.Count(i => i.UserId == suggestion.UserId && i.CreatedAt > since) >= dailyLimit)
-            {
-                return AddResult.LimitReached;
+                return false;
             }
 
             Commit([.. _items, suggestion]);
-            return AddResult.Added;
+            return true;
         }
     }
 

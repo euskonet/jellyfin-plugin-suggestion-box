@@ -58,9 +58,6 @@ public sealed record SettingsDto
     public string MailTo { get; init; } = string.Empty;
 
     public string MailLanguage { get; init; } = "en";
-
-    [Range(0, 1000)]
-    public int DailyLimit { get; init; }
 }
 
 [ApiController]
@@ -157,12 +154,9 @@ public class SuggestionBoxController(SettingsStore settings, SuggestionStore sto
             suggestion = suggestion with { Kind = request.Kind, Title = text, Artist = artist.Length == 0 ? null : artist };
         }
 
-        switch (store.Add(suggestion, settings.Current.DailyLimit))
+        if (!store.TryAdd(suggestion))
         {
-            case AddResult.Duplicate:
-                return Failure(StatusCodes.Status409Conflict, "duplicate");
-            case AddResult.LimitReached:
-                return Failure(StatusCodes.Status429TooManyRequests, "limit");
+            return Failure(StatusCodes.Status409Conflict, "duplicate");
         }
 
         // Saved. The user does not have to wait for the mail server.
@@ -238,8 +232,7 @@ public class SuggestionBoxController(SettingsStore settings, SuggestionStore sto
                 HasPassword = s.SmtpPassword.Length > 0,
                 MailFrom = s.MailFrom,
                 MailTo = s.MailTo,
-                MailLanguage = s.MailLanguage,
-                DailyLimit = s.DailyLimit
+                MailLanguage = s.MailLanguage
             },
             Languages = Resources.Languages.Select(l => new { Code = l.Key, Name = l.Value })
         });
@@ -275,8 +268,7 @@ public class SuggestionBoxController(SettingsStore settings, SuggestionStore sto
             SmtpPassword = dto.NewPassword ?? old.SmtpPassword,
             MailFrom = dto.MailFrom.Trim(),
             MailTo = dto.MailTo.Trim(),
-            MailLanguage = dto.MailLanguage,
-            DailyLimit = dto.DailyLimit
+            MailLanguage = dto.MailLanguage
         });
         return NoContent();
     }

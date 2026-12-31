@@ -39,11 +39,6 @@
             <section>
                 <h2 class="sectionTitle" data-text="admin.settings"></h2>
                 <form id="sbaForm">
-                    <div class="inputContainer">
-                        <label class="inputLabel" for="sbaDailyLimit" data-text="admin.dailyLimit"></label>
-                        <input is="emby-input" id="sbaDailyLimit" type="number" min="0" max="1000" required>
-                        <div class="fieldDescription" data-text="admin.dailyLimitHelp"></div>
-                    </div>
                     <div class="checkboxContainer">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" id="sbaEmailEnabled" type="checkbox">
@@ -111,7 +106,7 @@
 
         const page = document.querySelector('#SuggestionBoxPage');
         const $ = id => page.querySelector('#sba' + id);
-        const FIELDS = ['MailTo', 'MailFrom', 'SmtpHost', 'SmtpSecurity', 'SmtpPort', 'SmtpUser', 'MailLanguage', 'DailyLimit'];
+        const FIELDS = ['MailTo', 'MailFrom', 'SmtpHost', 'SmtpSecurity', 'SmtpPort', 'SmtpUser', 'MailLanguage'];
         let texts = {};
         let items = [];
         let refresh;
@@ -226,7 +221,6 @@
         async function save(password) {
             const settings = Object.fromEntries(FIELDS.map(name => [name, $(name).value]));
             settings.SmtpPort = Number(settings.SmtpPort);
-            settings.DailyLimit = Number(settings.DailyLimit);
             settings.EmailEnabled = $('EmailEnabled').checked;
             settings.NewPassword = password ?? ($('NewPassword').value || null);
             try {

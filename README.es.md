@@ -31,7 +31,7 @@ Requiere **Jellyfin 12.4** o posterior.
 - **Dónde aparece:** en la web y en las apps que la muestran. No aparece en las apps de TV ni en otras nativas.
 - **Canciones:** Jellyfin solo sabe buscar álbumes. Las canciones se envían como texto. En los álbumes, añadir el artista mejora la búsqueda.
 - **Las carátulas** de los resultados las carga el navegador desde la web del proveedor, igual que en la ventana *Identificar* de Jellyfin.
-- **Límites:** 10 sugerencias por usuario en 24 horas, ajustable. No se puede sugerir dos veces lo mismo; si lo eliminas de la lista, se podrá volver a sugerir.
+- **Duplicados:** no se puede sugerir dos veces lo mismo; si lo eliminas de la lista, se podrá volver a sugerir.
 - **Tus datos** están en `data/suggestion-box`, dentro de la carpeta de datos de Jellyfin, y sobreviven a las actualizaciones. Ahí está también la contraseña del correo, sin cifrar, y solo puede leerla la cuenta que ejecuta Jellyfin. Nunca se envía a un navegador.
 - **Si falla un correo**, la sugerencia queda guardada y la lista muestra el error con un botón para reenviarlo.
 

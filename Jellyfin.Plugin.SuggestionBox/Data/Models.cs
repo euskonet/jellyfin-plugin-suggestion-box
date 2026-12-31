@@ -86,7 +86,4 @@ public sealed record Settings
     public string MailTo { get; init; } = string.Empty;
 
     public string MailLanguage { get; init; } = "en";
-
-    /// <summary>Gets the suggestions each user may send in 24 hours; 0 means no limit.</summary>
-    public int DailyLimit { get; init; } = 10;
 }
